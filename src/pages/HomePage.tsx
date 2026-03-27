@@ -8,7 +8,6 @@ import { SearchBar } from '../components/ui/SearchBar';
 import { Pagination } from '../components/ui/Pagination';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import type { Coin } from '../types/crypto';
-import axios from 'axios';
 
 const COINS_PER_PAGE = 40;
 const TOTAL_COINS = 200;
@@ -22,7 +21,7 @@ const HomePage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortField, setSortField] = useState<SortField>('marketCap');
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
-  const { data: allCoins, isLoading, error, refetch } = useTopCoins(TOTAL_COINS);
+  const { data: allCoins, isLoading, isFetching } = useTopCoins(TOTAL_COINS);
   const favorites = useAppStore((state) => state.favorites);
   useWebSocketPrices(favorites);
 
@@ -86,32 +85,8 @@ const HomePage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600"></div>
-      </div>
-    );
-  }
-
-  if (error) {
-    const isRateLimit = axios.isAxiosError(error) && error.response?.status === 429;
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-4">
-        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-6 max-w-md text-center">
-          <h2 className="text-xl font-bold text-red-700 dark:text-red-400 mb-2">
-            {isRateLimit ? 'Rate Limit Exceeded' : 'Something went wrong'}
-          </h2>
-          <p className="text-red-600 dark:text-red-300 mb-4">
-            {isRateLimit
-              ? 'Too many requests. Please wait a moment and try again.'
-              : 'Failed to load cryptocurrency data. Please check your connection.'}
-          </p>
-          <button
-            onClick={() => refetch()}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-          >
-            Try Again
-          </button>
-        </div>
       </div>
     );
   }
@@ -138,6 +113,12 @@ const HomePage: React.FC = () => {
           <div className="flex-1 min-w-[200px]">
             <SearchBar onSearch={setSearchQuery} />
           </div>
+          {isFetching && !isLoading && (
+            <div className="text-sm text-gray-500 dark:text-gray-400 flex items-center gap-1">
+              <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-blue-600"></div>
+              Updating...
+            </div>
+          )}
           <div className="flex gap-2">
             <button
               onClick={() => handleSort('marketCap')}

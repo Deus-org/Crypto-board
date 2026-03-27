@@ -15,11 +15,12 @@ export const getCoinDetails = async (id: string) => {
   return data;
 };
 
-export const getCoinHistory = async (id: string, days: number = 7) => {
+export const getCoinHistory = async (id: string, days: number, interval?: 'hourly' | 'daily') => {
   const { data } = await api.get(`/coins/${id}/market_chart`, {
     params: {
       vs_currency: 'usd',
       days,
+      interval,
     },
   });
   return data.prices.map((price: [number, number]) => ({

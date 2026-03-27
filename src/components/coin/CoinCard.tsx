@@ -17,7 +17,7 @@ export const CoinCard: React.FC<CoinCardProps> = React.memo(({ coin }) => {
   const imageUrl = typeof coin.image === 'string' && coin.image ? coin.image : null;
 
   useEffect(() => {
-    if (!imageUrl) return; // нет URL – ничего не делаем
+    if (!imageUrl) return;
     const img = new Image();
     img.onload = () => {
       setImageLoaded(true);

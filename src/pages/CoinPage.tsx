@@ -9,6 +9,7 @@ import {
   ResponsiveContainer,
   CartesianGrid,
 } from 'recharts';
+import { useTopCoins } from '../hooks/useTopCoins';
 import { useCoinDetails } from '../hooks/useCoinDetails';
 import { useCoinHistory } from '../hooks/useCoinHistory';
 import { formatCurrency, formatPercentage } from '../utils/formatters';
@@ -26,8 +27,6 @@ const formatXAxis = (timestamp: number, periodDays: number) => {
   const date = new Date(timestamp);
   if (periodDays === 1) {
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  } else if (periodDays <= 7) {
-    return date.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   } else {
     return date.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   }
@@ -37,48 +36,33 @@ const CoinPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [period, setPeriod] = useState(7);
 
-  // Все хуки вызываем в начале, до любых условных возвратов
-  const { data: coin, isLoading: detailsLoading, error: detailsError, refetch } = useCoinDetails(id!);
-  const { data: history, isLoading: historyLoading } = useCoinHistory(id!, period);
+  // Все хуки вызываем до любых условных возвратов
+  const { data: allCoins } = useTopCoins(200);
+  const { data: coinDetails, isLoading: detailsLoading } = useCoinDetails(id!);
+  const { data: history, isLoading: historyLoading, isFetching: historyFetching } = useCoinHistory(id!, period);
 
-  const isLoading = detailsLoading || historyLoading;
+  // Вычисляем кэшированную монету из общего списка
+  const cachedCoin = useMemo(() => allCoins?.find(coin => coin.id === id), [allCoins, id]);
 
-  const handlePeriodChange = (days: number) => {
-    setPeriod(days);
-  };
-
-  // Теперь, после всех хуков, можно делать ранние возвраты
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600"></div>
-      </div>
-    );
-  }
-
-  if (detailsError || !coin) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-4">
-        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-6 max-w-md text-center">
-          <h2 className="text-xl font-bold text-red-700 dark:text-red-400 mb-2">Error</h2>
-          <p className="text-red-600 dark:text-red-300 mb-4">
-            Failed to load coin details.
-          </p>
-          <button
-            onClick={() => refetch()}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-          >
-            Try Again
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  const price = coin.market_data.current_price.usd;
-  const change24h = coin.market_data.price_change_percentage_24h;
-  const marketCap = coin.market_data.market_cap.usd;
-  const volume = coin.market_data.total_volume.usd;
+  // Объединяем данные: базовые из кэша + детали (если есть)
+  const coin = useMemo(() => {
+    if (!cachedCoin) return null;
+    if (coinDetails) {
+      // Детальные данные загружены, используем их для цен и метрик
+      return {
+        ...cachedCoin,
+        current_price: coinDetails.market_data.current_price.usd,
+        market_cap: coinDetails.market_data.market_cap.usd,
+        total_volume: coinDetails.market_data.total_volume.usd,
+        price_change_percentage_24h: coinDetails.market_data.price_change_percentage_24h,
+        circulating_supply: coinDetails.market_data.circulating_supply,
+        description: coinDetails.description.en,
+        image: coinDetails.image.large, // для картинки используем large
+      };
+    }
+    // Только кэш
+    return cachedCoin;
+  }, [cachedCoin, coinDetails]);
 
   const chartData = useMemo(() => {
     if (!history) return [];
@@ -88,6 +72,37 @@ const CoinPage: React.FC = () => {
       label: formatXAxis(point.date, period),
     }));
   }, [history, period]);
+
+  const showDetailSpinner = detailsLoading && !coinDetails;
+  const showHistorySpinner = historyLoading && !history;
+  const isLoading = !cachedCoin; // если нет даже кэша (монеты нет в списке) – показываем спиннер
+
+  // Ранние возвраты после всех хуков
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  if (!coin) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="text-center text-gray-600 dark:text-gray-400">Coin not found</div>
+      </div>
+    );
+  }
+
+  const price = coin.current_price;
+  const change24h = coin.price_change_percentage_24h;
+  const marketCap = coin.market_cap;
+  const volume = coin.total_volume;
+  const symbol = coin.symbol.toUpperCase();
+  const name = coin.name;
+  const imageUrl = typeof coin.image === 'string' ? coin.image : (coin.image as any)?.large || coin.image;
+  const circulatingSupply = (coin as any).circulating_supply;
+  const description = (coin as any).description;
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -105,15 +120,15 @@ const CoinPage: React.FC = () => {
         <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-6">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
             <div className="flex items-center gap-4">
-              <img src={coin.image.large} alt={coin.name} className="w-16 h-16" />
+              <img src={imageUrl} alt={name} className="w-16 h-16" />
               <div>
                 <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-                  {coin.name}
+                  {name}
                 </h1>
-                <p className="text-gray-500 dark:text-gray-400 uppercase">{coin.symbol}</p>
+                <p className="text-gray-500 dark:text-gray-400 uppercase">{symbol}</p>
               </div>
             </div>
-            <FavoriteButton coinId={coin.id} />
+            <FavoriteButton coinId={id!} />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
@@ -137,7 +152,7 @@ const CoinPage: React.FC = () => {
               <div className="flex justify-between py-2 border-b border-gray-200 dark:border-gray-700">
                 <span className="font-semibold text-gray-600 dark:text-gray-400">Circulating Supply</span>
                 <span className="text-gray-900 dark:text-white">
-                  {coin.market_data.circulating_supply.toLocaleString()} {coin.symbol.toUpperCase()}
+                  {circulatingSupply ? circulatingSupply.toLocaleString() : 'N/A'} {symbol}
                 </span>
               </div>
             </div>
@@ -146,79 +161,97 @@ const CoinPage: React.FC = () => {
           <div className="mt-8">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Price Chart</h2>
-              <div className="flex gap-2">
-                {periods.map((p) => (
-                  <button
-                    key={p.days}
-                    onClick={() => handlePeriodChange(p.days)}
-                    className={`px-3 py-1 rounded transition-colors ${
-                      period === p.days
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                ))}
+              <div className="flex items-center gap-2">
+                {(historyFetching || showHistorySpinner) && (
+                  <div className="text-sm text-gray-500 dark:text-gray-400 flex items-center gap-1">
+                    <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-blue-600"></div>
+                    Updating...
+                  </div>
+                )}
+                <div className="flex gap-2">
+                  {periods.map((p) => (
+                    <button
+                      key={p.days}
+                      onClick={() => setPeriod(p.days)}
+                      className={`px-3 py-1 rounded transition-colors ${
+                        period === p.days
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
             <div className="h-80">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                  <XAxis
-                    dataKey="label"
-                    stroke="#9CA3AF"
-                    tick={{ fontSize: 10 }}
-                    angle={period !== 1 ? -30 : 0}
-                    textAnchor={period !== 1 ? 'end' : 'middle'}
-                    height={period !== 1 ? 60 : 30}
-                    interval="preserveStartEnd"
-                  />
-                  <YAxis
-                    domain={['auto', 'auto']}
-                    tickFormatter={(value) => `$${value}`}
-                    stroke="#9CA3AF"
-                  />
-                  <Tooltip
-                    formatter={(value) => formatCurrency(value as number)}
-                    labelFormatter={(label, payload) => {
-                      if (payload && payload.length) {
-                        const timestamp = payload[0].payload.timestamp;
-                        return new Date(timestamp).toLocaleString();
-                      }
-                      return label;
-                    }}
-                    contentStyle={{ backgroundColor: '#1F2937', border: 'none', borderRadius: '8px', color: '#F9FAFB' }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="price"
-                    stroke="#3b82f6"
-                    strokeWidth={2}
-                    dot={false}
-                    activeDot={{ r: 6, fill: '#3b82f6' }}
-                    isAnimationActive={true}
-                    animationDuration={500}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+              {showHistorySpinner ? (
+                <div className="w-full h-full flex items-center justify-center">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={chartData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                    <XAxis
+                      dataKey="label"
+                      stroke="#9CA3AF"
+                      tick={{ fontSize: 10 }}
+                      angle={period !== 1 ? -30 : 0}
+                      textAnchor={period !== 1 ? 'end' : 'middle'}
+                      height={period !== 1 ? 60 : 30}
+                      interval="preserveStartEnd"
+                    />
+                    <YAxis
+                      domain={['auto', 'auto']}
+                      tickFormatter={(value) => `$${value}`}
+                      stroke="#9CA3AF"
+                    />
+                    <Tooltip
+                      formatter={(value) => formatCurrency(value as number)}
+                      labelFormatter={(label, payload) => {
+                        if (payload && payload.length) {
+                          const timestamp = payload[0].payload.timestamp;
+                          return new Date(timestamp).toLocaleString();
+                        }
+                        return label;
+                      }}
+                      contentStyle={{ backgroundColor: '#1F2937', border: 'none', borderRadius: '8px', color: '#F9FAFB' }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="price"
+                      stroke="#3b82f6"
+                      strokeWidth={2}
+                      dot={false}
+                      activeDot={{ r: 6, fill: '#3b82f6' }}
+                      isAnimationActive={true}
+                      animationDuration={500}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
             </div>
           </div>
 
-          {coin.description.en && (
-            <div className="mt-8 pt-8 border-t border-gray-200 dark:border-gray-700">
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">About {coin.name}</h2>
+          <div className="mt-8 pt-8 border-t border-gray-200 dark:border-gray-700">
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">About {name}</h2>
+            {showDetailSpinner ? (
+              <div className="flex justify-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+              </div>
+            ) : description ? (
               <div
                 className="prose prose-gray dark:prose-invert max-w-none text-gray-700 dark:text-gray-300 leading-relaxed"
                 dangerouslySetInnerHTML={{
-                  __html: coin.description.en.length > 600
-                    ? `${coin.description.en.slice(0, 600)}...`
-                    : coin.description.en,
+                  __html: description.length > 600 ? `${description.slice(0, 600)}...` : description,
                 }}
               />
-            </div>
-          )}
+            ) : (
+              <p className="text-gray-500 dark:text-gray-400">No description available.</p>
+            )}
+          </div>
         </div>
       </div>
     </div>

@@ -21,14 +21,15 @@ export const useTopCoins = (limit: number = 200) => {
     queryFn: () => fetchTopCoins(limit),
     staleTime: 10 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    placeholderData: (previousData) => previousData,
     retry: (failureCount, error) => {
       const axiosError = error as { response?: { status: number } };
-      if (axiosError?.response?.status === 429 && failureCount < 3) return true;
+      if (axiosError?.response?.status === 429 && failureCount < 5) return true;
       return false;
     },
-    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 60000),
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
+    refetchOnReconnect: false,
   });
 };

@@ -5,7 +5,7 @@ import type { Coin } from '../types/crypto';
 export const useWebSocketPrices = (symbols: string[]) => {
   const queryClient = useQueryClient();
   const wsRef = useRef<WebSocket | null>(null);
-  const timeoutRef = useRef<NodeJS.Timeout>();
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     if (!symbols.length) return;
@@ -40,15 +40,13 @@ export const useWebSocketPrices = (symbols: string[]) => {
     };
 
     ws.onclose = () => {
-      // Попытка переподключения через 10 секунд, если есть избранные
       if (symbols.length && !timeoutRef.current) {
         timeoutRef.current = setTimeout(() => {
           timeoutRef.current = undefined;
-          // рекурсивно вызвать эффект через обновление состояния – не делаем, просто перезапустим WebSocket
           const newStreams = symbols.map(s => `${s.toLowerCase()}usdt@ticker`).join('/');
           const newWs = new WebSocket(`wss://stream.binance.com:9443/stream?streams=${newStreams}`);
           wsRef.current = newWs;
-          // скопируем обработчики – проще заново установить, но для краткости просто пересоздадим
+          newWs.onopen = ws.onopen;
           newWs.onmessage = ws.onmessage;
           newWs.onerror = ws.onerror;
           newWs.onclose = ws.onclose;
@@ -63,5 +61,5 @@ export const useWebSocketPrices = (symbols: string[]) => {
         wsRef.current = null;
       }
     };
-  }, [symbols, queryClient]); // Зависимость от symbols
+  }, [symbols, queryClient]);
 };
