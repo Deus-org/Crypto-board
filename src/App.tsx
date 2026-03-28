@@ -7,7 +7,7 @@ import GeneralNewsPage from './pages/GeneralNewsPage';
 
 function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename="/Crypto-board">
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/coins" element={<CoinsPage />} />
