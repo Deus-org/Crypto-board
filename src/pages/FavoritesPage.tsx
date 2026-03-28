@@ -27,7 +27,7 @@ const FavoritesPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 py-8 animate-fade-in-up">
         <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent text-center mb-6">
           My Favorites
         </h1>
@@ -36,7 +36,11 @@ const FavoritesPage: React.FC = () => {
         {favoriteCoins.length === 0 ? (
           <div className="text-center py-12">
             <p className="text-gray-500 dark:text-gray-400 text-lg">
-              No favorites yet. Add some from the <Link to="/coins" className="text-blue-600 dark:text-blue-400 underline">coins list</Link>!
+              No favorites yet. Add some from the{' '}
+              <Link to="/coins" className="text-blue-600 dark:text-blue-400 underline">
+                coins list
+              </Link>
+              !
             </p>
           </div>
         ) : (

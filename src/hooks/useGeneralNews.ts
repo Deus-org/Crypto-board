@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { NewsArticle } from '../types/news';
+import type { NewsArticle, NewsApiResponse } from '../types/news';
 
 const fetchGeneralNews = async (): Promise<NewsArticle[]> => {
   const apiKey = import.meta.env.VITE_NEWS_API_KEY;
@@ -8,9 +8,9 @@ const fetchGeneralNews = async (): Promise<NewsArticle[]> => {
   }
   const url = `https://newsapi.org/v2/everything?q=cryptocurrency%20OR%20bitcoin%20OR%20ethereum&language=en&sortBy=publishedAt&pageSize=20&apiKey=${apiKey}`;
   const response = await fetch(url);
-  const data = await response.json();
+  const data: NewsApiResponse = await response.json();
   if (data.status === 'ok') {
-    return data.articles.map((article: any) => ({
+    return data.articles.map((article) => ({
       title: article.title,
       url: article.url,
       source: article.source.name,

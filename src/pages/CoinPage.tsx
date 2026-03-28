@@ -15,8 +15,9 @@ import { useCoinHistory } from '../hooks/useCoinHistory';
 import { useNews } from '../hooks/useNews';
 import { formatCurrency, formatPercentage } from '../utils/formatters';
 import { FavoriteButton } from '../components/ui/FavoriteButton';
-import { ThemeToggle } from '../components/ui/ThemeToggle';
+import Navbar from '../components/Navbar';
 import type { FullCoin } from '../types/crypto';
+import { cn } from '../lib/utils';
 
 const periods = [
   { label: '24h', days: 1 },
@@ -102,17 +103,29 @@ const CoinPage: React.FC = () => {
   const circulatingSupply = coin.circulating_supply;
   const description = coin.description;
 
+  const periodButtonClass = (days: number) =>
+    cn(
+      "px-3 py-1 rounded transition-colors",
+      period === days
+        ? "bg-blue-600 text-white"
+        : "bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600"
+    );
+
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex justify-between items-center mb-8">
+      <div className="container mx-auto px-4 py-8 animate-fade-in-up">
+        <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent text-center mb-6">
+          {name} Details
+        </h1>
+        <Navbar />
+
+        <div className="mt-8">
           <Link
-            to="/"
-            className="inline-flex items-center text-blue-600 dark:text-blue-400 hover:underline"
+            to="/coins"
+            className="inline-flex items-center text-blue-600 dark:text-blue-400 hover:underline mb-6"
           >
             ← Back to list
           </Link>
-          <ThemeToggle />
         </div>
 
         <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-6">
@@ -134,7 +147,7 @@ const CoinPage: React.FC = () => {
               <p className="text-5xl font-bold text-gray-900 dark:text-white mb-2">
                 {formatCurrency(price)}
               </p>
-              <p className={`text-xl ${change24h >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+              <p className={cn("text-xl", change24h >= 0 ? "text-green-600" : "text-red-600")}>
                 24h: {formatPercentage(change24h)}
               </p>
             </div>
@@ -171,11 +184,7 @@ const CoinPage: React.FC = () => {
                     <button
                       key={p.days}
                       onClick={() => setPeriod(p.days)}
-                      className={`px-3 py-1 rounded transition-colors ${
-                        period === p.days
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
-                      }`}
+                      className={periodButtonClass(p.days)}
                     >
                       {p.label}
                     </button>

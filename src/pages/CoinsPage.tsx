@@ -7,6 +7,7 @@ import { SearchBar } from '../components/ui/SearchBar';
 import { Pagination } from '../components/ui/Pagination';
 import Navbar from '../components/Navbar';
 import type { Coin } from '../types/crypto';
+import { cn } from '../lib/utils';
 
 const COINS_PER_PAGE = 40;
 const TOTAL_COINS = 200;
@@ -40,9 +41,7 @@ const CoinsPage: React.FC = () => {
 
   const filteredAndSortedCoins = useMemo(() => {
     if (!allCoins) return [];
-
     let result = [...allCoins];
-
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       result = result.filter(coin =>
@@ -50,7 +49,6 @@ const CoinsPage: React.FC = () => {
         coin.symbol.toLowerCase().includes(query)
       );
     }
-
     result.sort((a, b) => {
       let aVal: number, bVal: number;
       switch (sortField) {
@@ -62,14 +60,12 @@ const CoinsPage: React.FC = () => {
           aVal = a.price_change_percentage_24h ?? 0;
           bVal = b.price_change_percentage_24h ?? 0;
           break;
-        case 'marketCap':
         default:
           aVal = a.market_cap;
           bVal = b.market_cap;
       }
       return sortOrder === 'asc' ? aVal - bVal : bVal - aVal;
     });
-
     return result;
   }, [allCoins, searchQuery, sortField, sortOrder]);
 
@@ -81,6 +77,13 @@ const CoinsPage: React.FC = () => {
   }, [filteredAndSortedCoins, page, searchQuery]);
 
   const totalPages = searchQuery ? 1 : TOTAL_PAGES;
+
+  const sortButtonClass = (field: SortField) => cn(
+    "px-3 py-1 rounded transition-all duration-200 hover:scale-105",
+    sortField === field
+      ? "bg-blue-600 text-white"
+      : "bg-gray-200 dark:bg-gray-700"
+  );
 
   if (isLoading) {
     return (
@@ -98,7 +101,7 @@ const CoinsPage: React.FC = () => {
           <p className="text-red-600 dark:text-red-300 mb-4">Failed to load cryptocurrency data.</p>
           <button
             onClick={() => refetch()}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all duration-200 hover:scale-105"
           >
             Try Again
           </button>
@@ -109,7 +112,7 @@ const CoinsPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 py-8 animate-fade-in-up">
         <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent text-center mb-6">
           Crypto Board – Top Coins
         </h1>
@@ -126,34 +129,13 @@ const CoinsPage: React.FC = () => {
             </div>
           )}
           <div className="flex gap-2">
-            <button
-              onClick={() => handleSort('marketCap')}
-              className={`px-3 py-1 rounded ${
-                sortField === 'marketCap'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-200 dark:bg-gray-700'
-              }`}
-            >
+            <button onClick={() => handleSort('marketCap')} className={sortButtonClass('marketCap')}>
               Market Cap {sortField === 'marketCap' && (sortOrder === 'asc' ? '↑' : '↓')}
             </button>
-            <button
-              onClick={() => handleSort('price')}
-              className={`px-3 py-1 rounded ${
-                sortField === 'price'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-200 dark:bg-gray-700'
-              }`}
-            >
+            <button onClick={() => handleSort('price')} className={sortButtonClass('price')}>
               Price {sortField === 'price' && (sortOrder === 'asc' ? '↑' : '↓')}
             </button>
-            <button
-              onClick={() => handleSort('change')}
-              className={`px-3 py-1 rounded ${
-                sortField === 'change'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-200 dark:bg-gray-700'
-              }`}
-            >
+            <button onClick={() => handleSort('change')} className={sortButtonClass('change')}>
               24h Change {sortField === 'change' && (sortOrder === 'asc' ? '↑' : '↓')}
             </button>
           </div>

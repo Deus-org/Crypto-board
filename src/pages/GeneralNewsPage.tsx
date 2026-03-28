@@ -1,13 +1,25 @@
 import React from 'react';
 import { useGeneralNews } from '../hooks/useGeneralNews';
 import Navbar from '../components/Navbar';
+import { cn } from '../lib/utils';
 
 const GeneralNewsPage: React.FC = () => {
   const { data: news, isLoading, error } = useGeneralNews();
 
+  const newsItemClass = cn(
+    "block p-6 bg-white dark:bg-gray-800 rounded-xl",
+    "shadow-md hover:shadow-2xl",
+    "transition-all duration-300 hover:scale-105"
+  );
+
+  const errorClass = cn(
+    "text-yellow-600 dark:text-yellow-400 text-sm p-4",
+    "bg-yellow-50 dark:bg-yellow-900/20 rounded-lg text-center"
+  );
+
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 py-8 animate-fade-in-up">
         <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent text-center mb-6">
           Crypto News
         </h1>
@@ -21,8 +33,12 @@ const GeneralNewsPage: React.FC = () => {
           )}
 
           {error && (
-            <div className="text-yellow-600 dark:text-yellow-400 text-sm p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg text-center">
-              {error instanceof Error ? error.message : 'Failed to load news'}. To enable news, get a free API key at <a href="https://newsapi.org/" target="_blank" rel="noopener noreferrer" className="underline">newsapi.org</a> and add it to <code className="bg-gray-200 dark:bg-gray-700 px-1 rounded">.env</code> file.
+            <div className={errorClass}>
+              {error instanceof Error ? error.message : 'Failed to load news'}. To enable news, get a free API key at{' '}
+              <a href="https://newsapi.org/" target="_blank" rel="noopener noreferrer" className="underline">
+                newsapi.org
+              </a>{' '}
+              and add it to <code className="bg-gray-200 dark:bg-gray-700 px-1 rounded">.env</code> file.
             </div>
           )}
 
@@ -39,7 +55,7 @@ const GeneralNewsPage: React.FC = () => {
                 href={item.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block p-6 bg-white dark:bg-gray-800 rounded-xl shadow-md hover:shadow-lg transition-shadow"
+                className={newsItemClass}
               >
                 <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">{item.title}</h2>
                 <div className="flex gap-4 text-sm text-gray-500 dark:text-gray-400">
