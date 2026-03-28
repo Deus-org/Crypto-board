@@ -12,9 +12,11 @@ import {
 import { useTopCoins } from '../hooks/useTopCoins';
 import { useCoinDetails } from '../hooks/useCoinDetails';
 import { useCoinHistory } from '../hooks/useCoinHistory';
+import { useNews } from '../hooks/useNews';
 import { formatCurrency, formatPercentage } from '../utils/formatters';
 import { FavoriteButton } from '../components/ui/FavoriteButton';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
+import type { FullCoin } from '../types/crypto';
 
 const periods = [
   { label: '24h', days: 1 },
@@ -36,19 +38,15 @@ const CoinPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [period, setPeriod] = useState(7);
 
-  // Все хуки вызываем до любых условных возвратов
   const { data: allCoins } = useTopCoins(200);
   const { data: coinDetails, isLoading: detailsLoading } = useCoinDetails(id!);
   const { data: history, isLoading: historyLoading, isFetching: historyFetching } = useCoinHistory(id!, period);
 
-  // Вычисляем кэшированную монету из общего списка
   const cachedCoin = useMemo(() => allCoins?.find(coin => coin.id === id), [allCoins, id]);
 
-  // Объединяем данные: базовые из кэша + детали (если есть)
-  const coin = useMemo(() => {
+  const coin: FullCoin | null = useMemo(() => {
     if (!cachedCoin) return null;
     if (coinDetails) {
-      // Детальные данные загружены, используем их для цен и метрик
       return {
         ...cachedCoin,
         current_price: coinDetails.market_data.current_price.usd,
@@ -57,11 +55,10 @@ const CoinPage: React.FC = () => {
         price_change_percentage_24h: coinDetails.market_data.price_change_percentage_24h,
         circulating_supply: coinDetails.market_data.circulating_supply,
         description: coinDetails.description.en,
-        image: coinDetails.image.large, // для картинки используем large
+        largeImage: coinDetails.image.large,
       };
     }
-    // Только кэш
-    return cachedCoin;
+    return cachedCoin as FullCoin;
   }, [cachedCoin, coinDetails]);
 
   const chartData = useMemo(() => {
@@ -73,11 +70,12 @@ const CoinPage: React.FC = () => {
     }));
   }, [history, period]);
 
+  const { news, loading: newsLoading, error: newsError } = useNews(coin?.name || '', coin?.symbol || '');
+
   const showDetailSpinner = detailsLoading && !coinDetails;
   const showHistorySpinner = historyLoading && !history;
-  const isLoading = !cachedCoin; // если нет даже кэша (монеты нет в списке) – показываем спиннер
+  const isLoading = !cachedCoin;
 
-  // Ранние возвраты после всех хуков
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
@@ -100,9 +98,9 @@ const CoinPage: React.FC = () => {
   const volume = coin.total_volume;
   const symbol = coin.symbol.toUpperCase();
   const name = coin.name;
-  const imageUrl = typeof coin.image === 'string' ? coin.image : (coin.image as any)?.large || coin.image;
-  const circulatingSupply = (coin as any).circulating_supply;
-  const description = (coin as any).description;
+  const imageUrl = coin.largeImage || coin.image;
+  const circulatingSupply = coin.circulating_supply;
+  const description = coin.description;
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -250,6 +248,40 @@ const CoinPage: React.FC = () => {
               />
             ) : (
               <p className="text-gray-500 dark:text-gray-400">No description available.</p>
+            )}
+          </div>
+
+          <div className="mt-8 pt-8 border-t border-gray-200 dark:border-gray-700">
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Latest News</h2>
+            {newsLoading ? (
+              <div className="flex justify-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+              </div>
+            ) : newsError ? (
+              <div className="text-yellow-600 dark:text-yellow-400 text-sm p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
+                {newsError}. To enable news, get a free API key at <a href="https://newsapi.org/" target="_blank" rel="noopener noreferrer" className="underline">newsapi.org</a> and add it to <code className="bg-gray-200 dark:bg-gray-700 px-1 rounded">.env</code> file.
+              </div>
+            ) : news.length > 0 ? (
+              <ul className="space-y-4">
+                {news.map((item, idx) => (
+                  <li key={idx}>
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block p-4 bg-gray-50 dark:bg-gray-700 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
+                    >
+                      <h3 className="font-semibold text-gray-900 dark:text-white">{item.title}</h3>
+                      <div className="flex gap-4 mt-2 text-sm text-gray-500 dark:text-gray-400">
+                        <span>{item.source}</span>
+                        <span>{new Date(item.publishedAt).toLocaleDateString()}</span>
+                      </div>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-gray-500 dark:text-gray-400">No news available for this coin.</p>
             )}
           </div>
         </div>

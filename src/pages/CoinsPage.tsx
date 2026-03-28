@@ -1,12 +1,11 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { Link } from 'react-router-dom';
 import { useTopCoins } from '../hooks/useTopCoins';
 import { useAppStore } from '../store/useAppStore';
 import { useWebSocketPrices } from '../hooks/useWebSocketPrices';
 import { CoinCard } from '../components/coin/CoinCard';
 import { SearchBar } from '../components/ui/SearchBar';
 import { Pagination } from '../components/ui/Pagination';
-import { ThemeToggle } from '../components/ui/ThemeToggle';
+import Navbar from '../components/Navbar';
 import type { Coin } from '../types/crypto';
 
 const COINS_PER_PAGE = 40;
@@ -16,12 +15,12 @@ const TOTAL_PAGES = Math.ceil(TOTAL_COINS / COINS_PER_PAGE);
 type SortField = 'price' | 'change' | 'marketCap';
 type SortOrder = 'asc' | 'desc';
 
-const HomePage: React.FC = () => {
+const CoinsPage: React.FC = () => {
   const [page, setPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortField, setSortField] = useState<SortField>('marketCap');
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
-  const { data: allCoins, isLoading, isFetching } = useTopCoins(TOTAL_COINS);
+  const { data: allCoins, isLoading, isFetching, error, refetch } = useTopCoins(TOTAL_COINS);
   const favorites = useAppStore((state) => state.favorites);
   useWebSocketPrices(favorites);
 
@@ -91,25 +90,32 @@ const HomePage: React.FC = () => {
     );
   }
 
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col items-center justify-center p-4">
+        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-6 max-w-md text-center">
+          <h2 className="text-xl font-bold text-red-700 dark:text-red-400 mb-2">Something went wrong</h2>
+          <p className="text-red-600 dark:text-red-300 mb-4">Failed to load cryptocurrency data.</p>
+          <button
+            onClick={() => refetch()}
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          >
+            Try Again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <div className="container mx-auto px-4 py-8">
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-            Crypto Board
-          </h1>
-          <div className="flex gap-4 items-center">
-            <Link
-              to="/favorites"
-              className="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-            >
-              ★ Favorites
-            </Link>
-            <ThemeToggle />
-          </div>
-        </div>
+        <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent text-center mb-6">
+          Crypto Board – Top Coins
+        </h1>
+        <Navbar />
 
-        <div className="mb-6 flex flex-wrap gap-4 items-center">
+        <div className="mt-8 mb-6 flex flex-wrap gap-4 items-center">
           <div className="flex-1 min-w-[200px]">
             <SearchBar onSearch={setSearchQuery} />
           </div>
@@ -180,4 +186,4 @@ const HomePage: React.FC = () => {
   );
 };
 
-export default HomePage;
+export default CoinsPage;

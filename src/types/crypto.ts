@@ -50,3 +50,8 @@ export interface CoinDetail {
     subreddit_url: string;
   };
 }
+
+export interface FullCoin extends Coin {
+  description?: string;
+  largeImage?: string;
+}
