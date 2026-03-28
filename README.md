@@ -1,73 +1,54 @@
-# React + TypeScript + Vite
+# Crypto Board
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Приложение для отслеживания криптовалют в реальном времени. Проект, демонстрирующий навыки frontend‑разработки на React 19 + TypeScript.
+Стек
 
-Currently, two official plugins are available:
+1) React 19 (функциональные компоненты, хуки)
+2) TypeScript
+3) Vite
+4) Zustand (управление состоянием: тема, избранное)
+5) TanStack Query (кэширование и синхронизация с API)
+6) React Router v6
+7) Tailwind CSS (стилизация, тёмная/светлая тема)
+8) Recharts (линейные графики)
+9) Axios
+10) WebSocket (Binance) – live‑цены для избранных монет
+11) Vitest + React Testing Library (unit‑тесты)
+12) Storybook (компонентная документация)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+# Основные возможности
 
-## React Compiler
+1) Топ‑200 монет с пагинацией (40 на странице), поиском по названию/символу и сортировкой по цене, рыночной капитализации и 24‑часовому изменению.
+2) Детальная страница монеты: график цены с переключением периодов (24h, 7d, 30d, 1y), ключевые метрики (цена, капитализация, объём, циркулирующее предложение), описание и блок новостей по монете(NewsAPI).
+3) Избранное – добавление/удаление монет, сохранение в localStorage, отдельная страница избранного с live‑ценами через WebSocket Binance.
+4) Переключение светлой / тёмной темы (сохранение выбора, стилизованная кнопка).
+5) Адаптивный дизайн – сетка 1/2/4 колонки, навигация подстраивается под мобильные устройства.
+6) Кэширование данных – TanStack Query с персистенцией в localStorage (24 часа), повторные запросы при ошибках 429.
+7) Unit‑тесты для ключевых компонентов (CoinCard, Pagination, SearchBar, FavoriteButton).
+8) Storybook – документация компонентов.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+# Запуск проекта
 
-## Expanding the ESLint configuration
+Установка зависимостей:
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+    npm install
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+Создайте файл .env в корне проекта (для новостей, опционально):
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+    VITE_NEWS_API_KEY=ваш_ключ_newsapi
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Бесплатный ключ можно получить на newsapi.org.
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Запуск dev‑сервера:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+    npm run dev
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Приложение будет доступно по адресу http://localhost:5173.
+
+Тестирование
+
+    npm test
+
+Storybook
+
+    npm run storybook
